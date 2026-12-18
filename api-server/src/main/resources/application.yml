@@ -1,0 +1,14 @@
+server: # Configure the embedded web server.
+  port: 8080 # Listen for HTTP requests on port 8080.
+spring: # Configure Spring application services.
+  datasource: # Set up the PostgreSQL connection.
+    url: jdbc:postgresql://localhost:5433/jobdb # Connect to the local jobdb database.
+    username: ${POSTGRES_USER} # Read the database username from the environment.
+    password: ${POSTGRES_PASSWORD} # Read the database password from the environment.
+  jpa: # Configure persistence behavior.
+    hibernate: # Configure Hibernate ORM.
+      ddl-auto: validate # Validate the schema without changing it.
+  data: # Configure Spring Data integrations.
+    redis: # Set up the Redis connection.
+      host: localhost # Connect to Redis on the local machine.
+      port: 6379 # Connect to Redis on port 6379.

@@ -1,0 +1,29 @@
+services: # Define the application services.
+  postgres: # Run the PostgreSQL database.
+    image: postgres:16 # Use PostgreSQL version 16.
+    ports: # Publish the database port.
+      - "5433:5432" # Expose PostgreSQL on port 5432.
+    environment: # Configure the database from the .env file.
+      POSTGRES_DB: jobdb # Create the jobdb database.
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env} # Require the database username.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env} # Require the database password.
+    volumes: # Persist database data between restarts.
+      - postgres_data:/var/lib/postgresql/data # Store data in a named volume.
+    healthcheck: # Check that PostgreSQL accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d jobdb"] # Probe the configured database.
+      interval: 5s # Check every five seconds.
+      timeout: 5s # Allow five seconds per check.
+      retries: 5 # Retry failed checks five times.
+      start_period: 10s # Allow time for initial startup.
+  redis: # Run the Redis cache.
+    image: redis:7 # Use Redis version 7.
+    ports: # Publish the cache port.
+      - "6379:6379" # Expose Redis on port 6379.
+    healthcheck: # Check that Redis responds.
+      test: ["CMD", "redis-cli", "ping"] # Expect a PONG response.
+      interval: 5s # Check every five seconds.
+      timeout: 3s # Allow three seconds per check.
+      retries: 5 # Retry failed checks five times.
+      start_period: 5s # Allow time for initial startup.
+volumes: # Declare persistent named volumes.
+  postgres_data: # Preserve PostgreSQL data.
