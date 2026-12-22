@@ -1,0 +1,59 @@
+package com.sushmita.api_server;
+
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+// Implements job creation, lookup, and filtered listing operations.
+@Service
+public class JobService {
+
+	private static final int DEFAULT_PRIORITY = 5;
+	private static final int DEFAULT_MAX_ATTEMPTS = 3;
+
+	private final JobRepository jobRepository;
+
+	public JobService(JobRepository jobRepository) {
+		this.jobRepository = jobRepository;
+	}
+
+	// Applies creation defaults, saves the job, and maps the saved entity.
+	public JobResponse createJob(CreateJobRequest request) {
+		Job job = new Job(request.name(), request.type());
+		job.setPayload(request.payload());
+		job.setStatus(JobStatus.PENDING);
+		job.setPriority(request.priority() != null ? request.priority() : DEFAULT_PRIORITY);
+		job.setScheduledAt(request.scheduledAt());
+		job.setDeadlineAt(request.deadlineAt());
+		job.setAttempts(0);
+		job.setMaxAttempts(request.maxAttempts() != null
+				? request.maxAttempts()
+				: DEFAULT_MAX_ATTEMPTS);
+
+		return JobResponse.from(jobRepository.save(job));
+	}
+
+	// Loads one job by UUID or throws a domain-specific not-found exception.
+	public JobResponse getJob(UUID id) {
+		Job job = jobRepository.findById(id)
+				.orElseThrow(() -> new JobNotFoundException(id));
+		return JobResponse.from(job);
+	}
+
+	// Uses the repository query matching the supplied filters and maps the page.
+	public Page<JobResponse> listJobs(JobStatus status, String type, Pageable pageable) {
+		Page<Job> jobs;
+		if (status != null && type != null) {
+			jobs = jobRepository.findByStatusAndType(status, type, pageable);
+		} else if (status != null) {
+			jobs = jobRepository.findByStatus(status, pageable);
+		} else if (type != null) {
+			jobs = jobRepository.findByType(type, pageable);
+		} else {
+			jobs = jobRepository.findAll(pageable);
+		}
+		return jobs.map(JobResponse::from);
+	}
+}

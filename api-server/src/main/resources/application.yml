@@ -8,7 +8,10 @@ spring: # Configure Spring application services.
   jpa: # Configure persistence behavior.
     hibernate: # Configure Hibernate ORM.
       ddl-auto: validate # Validate the schema without changing it.
+    open-in-view: false  
   data: # Configure Spring Data integrations.
     redis: # Set up the Redis connection.
       host: localhost # Connect to Redis on the local machine.
       port: 6379 # Connect to Redis on port 6379.
+      repositories:
+        enabled: false
