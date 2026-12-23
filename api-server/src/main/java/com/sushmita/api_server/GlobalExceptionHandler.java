@@ -34,6 +34,15 @@ public class GlobalExceptionHandler {
 				.body(error(HttpStatus.CONFLICT, exception.getMessage(), request));
 	}
 
+	// Handles worker ownership conflicts as HTTP 409 Conflict.
+	@ExceptionHandler(WorkerOwnershipException.class)
+	public ResponseEntity<ApiErrorResponse> handleWorkerOwnership(
+			WorkerOwnershipException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(error(HttpStatus.CONFLICT, exception.getMessage(), request));
+	}
+
 	// Handles field validation failures as HTTP 400 Bad Request with field errors.
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ValidationErrorResponse> handleValidationFailure(

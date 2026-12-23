@@ -2,6 +2,8 @@ package com.sushmita.api_server;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -38,7 +40,7 @@ public class JobService {
 				? request.maxAttempts()
 				: DEFAULT_MAX_ATTEMPTS);
 
-		Job savedJob = jobRepository.save(job);
+		Job savedJob = jobRepository.saveAndFlush(job);
 		jobHistoryRepository.save(new JobHistory(
 				savedJob.getId(),
 				null,
@@ -59,7 +61,41 @@ public class JobService {
 	public JobResponse cancelJob(UUID id) {
 		Job job = jobRepository.findById(id)
 				.orElseThrow(() -> new JobNotFoundException(id));
-		transition(job, JobStatus.CANCELLED);
+		transition(job, JobStatus.CANCELLED, null);
+		return JobResponse.from(jobRepository.save(job));
+	}
+
+	// Claims the highest-priority oldest pending job for a worker, if one exists.
+	@Transactional
+	public Optional<JobResponse> claimJob(String workerId) {
+		Optional<Job> pendingJob = jobRepository
+				.findFirstByStatusOrderByPriorityAscCreatedAtAsc(JobStatus.PENDING);
+		if (pendingJob.isEmpty()) {
+			return Optional.empty();
+		}
+
+		Job job = pendingJob.get();
+		job.setWorkerId(workerId);
+		job.setStartedAt(Instant.now());
+		job.setAttempts(job.getAttempts() + 1);
+		transition(job, JobStatus.RUNNING, "claimed by " + workerId);
+		return Optional.of(JobResponse.from(jobRepository.save(job)));
+	}
+
+	// Completes a running job only when the requesting worker owns it.
+	@Transactional
+	public JobResponse completeJob(UUID id, String workerId) {
+		Job job = findJobOwnedBy(id, workerId);
+		transition(job, JobStatus.COMPLETED, null);
+		return JobResponse.from(jobRepository.save(job));
+	}
+
+	// Fails a running job and stores its error when the requesting worker owns it.
+	@Transactional
+	public JobResponse failJob(UUID id, String workerId, String error) {
+		Job job = findJobOwnedBy(id, workerId);
+		job.setLastError(error);
+		transition(job, JobStatus.FAILED, null);
 		return JobResponse.from(jobRepository.save(job));
 	}
 
@@ -90,14 +126,23 @@ public class JobService {
 		return jobs.map(JobResponse::from);
 	}
 
-	// Validates each state change before updating the entity.
-	private void transition(Job job, JobStatus next) {
+	// Validates each state change before updating the entity and recording history.
+	private void transition(Job job, JobStatus next, String reason) {
 		JobStatus current = job.getStatus();
 		if (!current.canTransitionTo(next)) {
 			throw new JobStateTransitionException(current, next);
 		}
 		job.setStatus(next);
 		job.setUpdatedAt(Instant.now());
-		jobHistoryRepository.save(new JobHistory(job.getId(), current, next, null));
+		jobHistoryRepository.save(new JobHistory(job.getId(), current, next, reason));
+	}
+
+	private Job findJobOwnedBy(UUID id, String workerId) {
+		Job job = jobRepository.findById(id)
+				.orElseThrow(() -> new JobNotFoundException(id));
+		if (!Objects.equals(job.getWorkerId(), workerId)) {
+			throw new WorkerOwnershipException(id);
+		}
+		return job;
 	}
 }

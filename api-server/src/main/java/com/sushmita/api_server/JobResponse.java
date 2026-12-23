@@ -17,6 +17,10 @@ public record JobResponse(
 		JsonNode payload,
 		// Maps the current job status.
 		JobStatus status,
+		// Maps the worker currently assigned to the job.
+		String workerId,
+		// Maps when the current execution started.
+		Instant startedAt,
 		// Maps the scheduling priority.
 		int priority,
 		// Maps the scheduled start time.
@@ -42,6 +46,8 @@ public record JobResponse(
 				job.getType(),
 				job.getPayload(),
 				job.getStatus(),
+				job.getWorkerId(),
+				job.getStartedAt(),
 				job.getPriority(),
 				job.getScheduledAt(),
 				job.getDeadlineAt(),

@@ -19,7 +19,7 @@ class JobHistoryServiceTest {
 		JobRepository jobRepository = mock(JobRepository.class);
 		JobHistoryRepository historyRepository = mock(JobHistoryRepository.class);
 		UUID jobId = UUID.randomUUID();
-		when(jobRepository.save(any(Job.class))).thenAnswer(invocation -> {
+		when(jobRepository.saveAndFlush(any(Job.class))).thenAnswer(invocation -> {
 			Job job = invocation.getArgument(0);
 			job.setId(jobId);
 			return job;

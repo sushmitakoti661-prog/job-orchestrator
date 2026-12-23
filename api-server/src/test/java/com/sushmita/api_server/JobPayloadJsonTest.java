@@ -30,6 +30,8 @@ class JobPayloadJsonTest {
 					request.type(),
 					request.payload(),
 					JobStatus.PENDING,
+					null,
+					null,
 					request.priority() == null ? 5 : request.priority(),
 					request.scheduledAt(),
 					request.deadlineAt(),

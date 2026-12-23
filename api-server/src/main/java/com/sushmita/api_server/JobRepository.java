@@ -1,5 +1,6 @@
 package com.sushmita.api_server;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -17,4 +18,7 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
 
 	// Spring Data combines both property filters because the method name uses And.
 	Page<Job> findByStatusAndType(JobStatus status, String type, Pageable pageable);
+
+	// Finds the next claimable job by lowest priority number, then oldest creation time.
+	Optional<Job> findFirstByStatusOrderByPriorityAscCreatedAtAsc(JobStatus status);
 }

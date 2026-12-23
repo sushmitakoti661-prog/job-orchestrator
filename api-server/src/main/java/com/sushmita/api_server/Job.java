@@ -43,6 +43,14 @@ public class Job {
 	@Column(name = "status", nullable = false, columnDefinition = "text")
 	private JobStatus status = JobStatus.PENDING;
 
+	// Maps the worker currently assigned to the job.
+	@Column(name = "worker_id", columnDefinition = "text")
+	private String workerId;
+
+	// Maps when the current execution started.
+	@Column(name = "started_at", columnDefinition = "timestamptz")
+	private Instant startedAt;
+
 	// Maps the required scheduling priority.
 	@Column(name = "priority", nullable = false)
 	private int priority = 5;
@@ -142,6 +150,22 @@ public class Job {
 
 	public void setStatus(JobStatus status) {
 		this.status = status;
+	}
+
+	public String getWorkerId() {
+		return workerId;
+	}
+
+	public void setWorkerId(String workerId) {
+		this.workerId = workerId;
+	}
+
+	public Instant getStartedAt() {
+		return startedAt;
+	}
+
+	public void setStartedAt(Instant startedAt) {
+		this.startedAt = startedAt;
 	}
 
 	public int getPriority() {
