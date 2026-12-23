@@ -42,6 +42,14 @@ public class JobService {
 		return JobResponse.from(job);
 	}
 
+	// Cancels a job when its current state allows the transition.
+	public JobResponse cancelJob(UUID id) {
+		Job job = jobRepository.findById(id)
+				.orElseThrow(() -> new JobNotFoundException(id));
+		transition(job, JobStatus.CANCELLED);
+		return JobResponse.from(jobRepository.save(job));
+	}
+
 	// Uses the repository query matching the supplied filters and maps the page.
 	public Page<JobResponse> listJobs(JobStatus status, String type, Pageable pageable) {
 		Page<Job> jobs;
@@ -55,5 +63,14 @@ public class JobService {
 			jobs = jobRepository.findAll(pageable);
 		}
 		return jobs.map(JobResponse::from);
+	}
+
+	// Validates each state change before updating the entity.
+	private void transition(Job job, JobStatus next) {
+		JobStatus current = job.getStatus();
+		if (!current.canTransitionTo(next)) {
+			throw new JobStateTransitionException(current, next);
+		}
+		job.setStatus(next);
 	}
 }

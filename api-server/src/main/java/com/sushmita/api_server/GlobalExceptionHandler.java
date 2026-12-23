@@ -25,6 +25,15 @@ public class GlobalExceptionHandler {
 				.body(error(HttpStatus.NOT_FOUND, exception.getMessage(), request));
 	}
 
+	// Handles invalid job state changes as HTTP 409 Conflict.
+	@ExceptionHandler(JobStateTransitionException.class)
+	public ResponseEntity<ApiErrorResponse> handleJobStateTransition(
+			JobStateTransitionException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(error(HttpStatus.CONFLICT, exception.getMessage(), request));
+	}
+
 	// Handles field validation failures as HTTP 400 Bad Request with field errors.
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ValidationErrorResponse> handleValidationFailure(

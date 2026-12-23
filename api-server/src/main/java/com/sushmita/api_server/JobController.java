@@ -47,6 +47,14 @@ public class JobController {
 		return ResponseEntity.ok(jobService.getJob(id));
 	}
 
+	// Cancels a job and returns HTTP 200 OK with its updated state.
+	@PostMapping("/{id}/cancel")
+	public ResponseEntity<JobResponse> cancelJob(
+			// Converts the path segment to the job UUID.
+			@PathVariable UUID id) {
+		return ResponseEntity.ok(jobService.cancelJob(id));
+	}
+
 	// Lists matching jobs as a paged result and returns HTTP 200 OK.
 	@GetMapping
 	public ResponseEntity<Page<JobResponse>> listJobs(
