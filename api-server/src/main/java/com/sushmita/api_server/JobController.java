@@ -1,6 +1,7 @@
 package com.sushmita.api_server;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -53,6 +54,14 @@ public class JobController {
 			// Converts the path segment to the job UUID.
 			@PathVariable UUID id) {
 		return ResponseEntity.ok(jobService.cancelJob(id));
+	}
+
+	// Returns the job's status history in ascending creation-time order.
+	@GetMapping("/{id}/history")
+	public ResponseEntity<List<JobHistoryResponse>> getJobHistory(
+			// Converts the path segment to the job UUID.
+			@PathVariable UUID id) {
+		return ResponseEntity.ok(jobService.getJobHistory(id));
 	}
 
 	// Lists matching jobs as a paged result and returns HTTP 200 OK.

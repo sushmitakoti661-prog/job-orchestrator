@@ -2,6 +2,7 @@ package com.sushmita.api_server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -46,29 +47,36 @@ class JobStateTransitionTest {
 	@Test
 	void cancellationPersistsTheUpdatedStatus() {
 		JobRepository repository = mock(JobRepository.class);
+		JobHistoryRepository historyRepository = mock(JobHistoryRepository.class);
 		Job job = new Job("name", "type");
 		job.setStatus(JobStatus.PENDING);
 		UUID id = UUID.randomUUID();
 		when(repository.findById(id)).thenReturn(Optional.of(job));
 		when(repository.save(job)).thenReturn(job);
 
-		JobResponse response = new JobService(repository).cancelJob(id);
+		JobResponse response = new JobService(repository, historyRepository).cancelJob(id);
 
 		assertEquals(JobStatus.CANCELLED, response.status());
+		assertNotNull(response.updatedAt());
 		verify(repository).save(job);
+		verify(historyRepository).save(org.mockito.ArgumentMatchers.argThat(history ->
+				history.getFromStatus() == JobStatus.PENDING
+						&& history.getToStatus() == JobStatus.CANCELLED));
 	}
 
 	@Test
 	void cancellationRejectsTerminalStateWithoutSaving() {
 		JobRepository repository = mock(JobRepository.class);
+		JobHistoryRepository historyRepository = mock(JobHistoryRepository.class);
 		Job job = new Job("name", "type");
 		job.setStatus(JobStatus.COMPLETED);
 		UUID id = UUID.randomUUID();
 		when(repository.findById(id)).thenReturn(Optional.of(job));
 
 		assertThrows(JobStateTransitionException.class,
-				() -> new JobService(repository).cancelJob(id));
+				() -> new JobService(repository, historyRepository).cancelJob(id));
 		verify(repository, never()).save(job);
+		verify(historyRepository, never()).save(org.mockito.ArgumentMatchers.any(JobHistory.class));
 	}
 
 	@Test
